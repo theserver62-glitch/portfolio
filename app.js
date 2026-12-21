@@ -63,7 +63,7 @@ function live() {
 }
 function shopping(){
  return head('shopping',market,'2026.10 – 11 &nbsp;·&nbsp; '+co[3]+' &nbsp;·&nbsp; 기획·연출·AI 생성·편집')+
- `<section class="shopping">${brief('브랜드별 쇼핑 숏폼 5편',brands+'<br>AI 생성 장면 활용, 블렌더 편은 전 장면 AI 생성<br>오픈마켓 앱 안에서만 공개')}
+ `<section class="shopping">${brief('브랜드별 쇼핑 숏폼 5편',brands+'<br>오픈마켓 앱 안에서만 공개')}
  <div class="posters">${[1,2,3,4,5].map(n=>img('om_'+n+'.jpg','쇼핑 숏폼 '+n)).join('')}</div></section>`
 }
 function clips(i){
