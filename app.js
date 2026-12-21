@@ -5,7 +5,7 @@ const root = document.querySelector('#root')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const work = [
  ['live','라이브커머스','구성·연출','멜킨스포츠','Live commerce'],
- ['shopping','쇼핑 숏폼','기획·연출·편집',market,'Shopping shorts'],
+ ['shopping','쇼핑 숏폼','기획·연출·AI 생성·편집',market,'Shopping shorts'],
  ['tiktok','글로벌 틱톡','촬영·편집','롯데홈쇼핑','Global TikTok'],
  ['promo','홍보영상','입찰 제안·구성','한국전력연구원','Brand film'],
  ['education','금융·법률 교육영상','대본·현장 연출·편집','우리은행 × EBS · 법무부','Educational films'],
@@ -62,8 +62,8 @@ function live() {
  <div class="result"><strong>회당 매출 평소의 2~3배, <span>회당 1,000만 원</span></strong><p>네이버 쇼핑 라이브 앵콜 편성 · 방송 시간대 조정</p></div></div></section>`
 }
 function shopping(){
- return head('shopping',market,'2026.10 – 11 &nbsp;·&nbsp; '+co[3]+' &nbsp;·&nbsp; 기획·연출·편집')+
- `<section class="shopping">${brief('브랜드별 쇼핑 숏폼 5편',brands+'<br>오픈마켓 앱 안에서만 공개')}
+ return head('shopping',market,'2026.10 – 11 &nbsp;·&nbsp; '+co[3]+' &nbsp;·&nbsp; 기획·연출·AI 생성·편집')+
+ `<section class="shopping">${brief('브랜드별 쇼핑 숏폼 5편',brands+'<br>AI 생성 장면 활용, 블렌더 편은 전 장면 AI 생성<br>오픈마켓 앱 안에서만 공개')}
  <div class="posters">${[1,2,3,4,5].map(n=>img('om_'+n+'.jpg','쇼핑 숏폼 '+n)).join('')}</div></section>`
 }
 function clips(i){
@@ -152,7 +152,7 @@ function career(){
  ['2023.10 – 2025.07','제작팀 PD','공공기관·기업 홍보영상과 교육영상 제작<br>나라장터 입찰 제안 기획'],
  ['2026.03 – 2026.06','라이브 PD','멜킨스포츠 네이버 쇼핑 라이브 구성·대본·섭외·카메라·연출'],
  ['2026.06 – 2026.09','PD','롯데홈쇼핑 글로벌 틱톡 뷰티 숏폼·Drawing Seoul 촬영·편집'],
- ['2026.09 – 재직 중','AI 영상 PD',market+' 5편 기획·연출·편집<br>'+festival+' 달리기 행사 롱폼·숏폼 편집<br>제품 소개 영상 기획·3D·종합편집 (비공개)']]
+ ['2026.09 – 재직 중','AI 영상 PD',market+' 5편 기획·연출·AI 생성·편집<br>'+festival+' 달리기 행사 롱폼·숏폼 편집<br>제품 소개 영상 기획·3D·종합편집 (비공개)']]
  return `<section class="career">${rule('Experience & contact')}
  <div class="identity"><h1>${artist} <span>영상 PD</span></h1>${mail()}</div>
  ${jobs.map(([period,role,desc],i)=>`<div class="job"><time>${period}</time><strong>${co[i]}</strong><b>${role}</b><p>${desc}</p></div>`).join('')}
