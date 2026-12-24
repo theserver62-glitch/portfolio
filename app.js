@@ -63,8 +63,8 @@ function live() {
 }
 function shopping(){
  return head('shopping',market,'2026.10 – 11 &nbsp;·&nbsp; '+co[3]+' &nbsp;·&nbsp; 기획·연출·AI 생성·편집')+
- `<section class="shopping">${brief('브랜드별 쇼핑 숏폼 5편',brands+'<br>오픈마켓 앱 안에서만 공개')}
- <div class="posters">${[1,2,3,4,5].map(n=>img('om_'+n+'.jpg','쇼핑 숏폼 '+n)).join('')}</div></section>`
+ `<section class="shopping">${brief('브랜드별 쇼핑 숏폼 5편','오픈마켓 앱 공개작')}
+ <div class="clips deals">${brands.split('·').map((b,i)=>`<figure><div class="player">${play('video/om_'+(i+1)+'.mp4','om_'+(i+1)+'.jpg',b)}</div><figcaption><b>${b}</b></figcaption></figure>`).join('')}</div></section>`
 }
 function clips(i){
  const list=tt.filter(t=>i===0?t.pick:i===1?t.series==='뷰티 숏폼':t.series==='Drawing Seoul')
@@ -90,7 +90,7 @@ const filmData={
  series:[
  ['서울시교육청','궁금해요, 생쓰','멀티캠 촬영·편집','서울시교육청과 협업. 1·2편은 교육청 대본을 자막과 연출에 맞춰 수정.','서울시교육청TV 공개 시리즈 4편','12',[3,6,1,2,4,5],[4,5,6,7]]],
  kids:[
- ['노부영','마더구스 율동영상','기획 참여·촬영·편집','포토샵·애프터 이펙트로 그래픽 제작. 판매용 원본 비공개.','개인 채널 공개 영상 · 03 Ten Terrible Dinosaurs','13',[5,6,3,1,2,4],[8]],
+ ['노부영','마더구스 율동영상','기획 참여·촬영·편집','포토샵·애프터 이펙트로 그래픽 제작. 판매용 원본 비공개.','03 Ten Terrible Dinosaurs','13',[6,3,7,5,2,1],[8]],
  ['노부영','드림알파벳·드림사이트워드','촬영·편집·글자와 그림 애니메이션','원어민 선생님의 수업과 율동 장면 촬영·편집.','본인 촬영·편집본 기반 출판사 공식 하이라이트','14',[3,1,4,'15_4','15_2','15_3'],[9,10]]]
 }
 function films(key,i){
@@ -260,7 +260,7 @@ addEventListener('keydown',e=>{
 function stop(restore=true){
  const player=root.querySelector('.playing')
  if(!player)return
- player.querySelector('iframe').remove()
+ player.querySelector('iframe,video').remove()
  player.querySelector('.close').remove()
  player.classList.remove('playing')
  if(restore){
@@ -277,7 +277,12 @@ function playVideo(btn){
  // 유튜브 임베드는 파일로 연 페이지(file://)에서 오류 153을 내서, 그때만 유튜브 새 창으로 연다
  if(location.protocol==='file:'&&url.includes('youtube')){open('https://www.youtube.com/watch?v='+url.split('/embed/')[1].split(/[?&]/)[0],'_blank','noopener');return}
  player.classList.add('playing')
- player.insertAdjacentHTML('beforeend',`<iframe title="${btn.getAttribute('aria-label')||btn.textContent}" src="${url}" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><button class="close" aria-label="재생 닫기">${icon('close')}</button>`)
+ const title=btn.getAttribute('aria-label')||btn.textContent
+ player.insertAdjacentHTML('beforeend',(url.endsWith('.mp4')
+  ?`<video title="${title}" src="${url}" poster="${player.querySelector('img').src}" controls playsinline preload="metadata"></video>`
+  :`<iframe title="${title}" src="${url}" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>`)
+  +`<button class="close" aria-label="재생 닫기">${icon('close')}</button>`)
+ player.querySelector('video')?.play().catch(()=>{})
  root.querySelectorAll('[data-episode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.episode===url))
  motion(player,[{opacity:.2},{opacity:1}],280)
  player.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'})
