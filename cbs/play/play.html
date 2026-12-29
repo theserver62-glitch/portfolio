@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Bible Climb</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #12305f; touch-action: none; overscroll-behavior: none; }
+canvas { display: block; outline: none; }
+#whole { position: fixed; inset: 0; visibility: hidden; pointer-events: none; }
+#wait { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; background: linear-gradient(#bfe3ff, #eaf5ff); color: #17336b; font-family: Pretendard, system-ui, -apple-system, 'Malgun Gothic', sans-serif; text-align: center; transition: opacity .3s ease-out; animation: appear .3s ease-out; }
+@keyframes appear { from { opacity: 0; } }
+#wait h1 { margin: 0; font-size: 46px; line-height: 1.1; font-weight: 800; }
+#wait p { margin: 0; font-size: 18px; font-weight: 700; min-height: 1.5em; }
+progress { appearance: none; width: min(260px, 70vw); height: 14px; border: 0; border-radius: 7px; overflow: hidden; background: #fff; }
+progress::-webkit-progress-bar { background: #fff; }
+progress::-webkit-progress-value { background: #5cc02a; }
+progress::-moz-progress-bar { background: #5cc02a; }
+#busy { width: min(260px, 70vw); height: 14px; border-radius: 7px; overflow: hidden; background: #fff; }
+#busy::after { content: ''; display: block; width: 40%; height: 100%; border-radius: 7px; background: #5cc02a; will-change: transform; animation: glide 1.1s ease-in-out infinite alternate; }
+#again { width: min(260px, 70vw); height: 56px; padding: 0 0 6px; border: 2px solid #17336b; border-radius: 18px; background: #5cc02a; box-shadow: inset 0 -6px #3e8f17; color: #fff; font-family: inherit; font-size: 20px; font-weight: 700; touch-action: manipulation; }
+@keyframes glide { to { transform: translateX(150%); } }
+#name { position: fixed; inset: 0; display: grid; align-content: start; justify-items: center; padding: 16vh 16px 0; background: rgb(20 48 107 / .35); font-family: Pretendard, system-ui, -apple-system, 'Malgun Gothic', sans-serif; }
+#name[hidden] { display: none; }
+#name form { box-sizing: border-box; width: min(100%, 420px); padding: 20px; border: 4px solid #2b78ee; border-radius: 26px; background: linear-gradient(#fff, #dcebff); box-shadow: 0 6px 0 #174a9e; color: #17336b; }
+#name label { display: block; margin-bottom: 12px; font-size: 20px; font-weight: 700; }
+#name input { box-sizing: border-box; width: 100%; height: 56px; padding: 0 16px; border: 2px solid #2b78ee; border-radius: 14px; background: #fff; color: inherit; font-family: inherit; font-size: 22px; font-weight: 700; }
+#name input:focus { outline: none; border-color: #174a9e; }
+#name div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 5px; }
+#name button { height: 56px; border: 3px solid #2b78ee; border-radius: 18px; background: #fff; box-shadow: 0 5px 0 #174a9e; color: inherit; font-family: inherit; font-size: 20px; font-weight: 700; }
+#name button[type=submit] { border-color: #1d5c08; background: #2f8a10; box-shadow: 0 5px 0 #1d5c08; color: #fff; }
+</style>
+
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="whole"></div>
+<div id="wait" role="status"><h1>Bible Climb</h1><progress id="bar" max="100" value="0"></progress><div id="busy" hidden></div><p id="say">여는 중</p><button id="again" hidden onclick="location.reload()">다시 열기</button></div>
+<div id="name" hidden role="dialog" aria-modal="true" aria-labelledby="ask"><form><label id="ask" for="call"></label><input id="call" autocomplete="off" enterkeyhint="done" placeholder="여섯 글자까지"><div><button type="button" id="back">돌아가기</button><button type="submit">정하기</button></div></form></div>
+<script src="index.js"></script>
+<script>
+if (parent === window) location.replace('./');
+if (window.AudioContext) window.AudioContext = class extends AudioContext { constructor(...all) { super(...all); window.sound = this; } };
+window.wake = () => window.sound?.state === 'suspended' && window.sound.resume();
+Object.defineProperty(document, 'title', { get: () => document.querySelector('title').textContent, set() {} });
+let seen = Infinity;
+window.tall = () => Math.round(Math.min(window.innerHeight, seen));
+new IntersectionObserver(all => {
+  const { intersectionRatio, intersectionRect } = all.at(-1);
+  if (intersectionRatio > 0.5) seen = intersectionRatio > 0.99 ? Infinity : intersectionRect.bottom;
+}, { threshold: Array.from({ length: 101 }, (_, i) => i / 100) }).observe(document.getElementById('whole'));
+const GL = WebGL2RenderingContext.prototype, old = {};
+const marked = () => { try { return sessionStorage.getItem('plain'); } catch { return window.name === 'plain'; } };
+const full = /[?&]full\b/.test(location.search);
+let lazy = !/[?&]plain\b/.test(location.search) && !marked(), opened = false;
+const retreat = (...why) => {
+  console.error('셰이더', ...why);
+  if (!lazy) return;
+  lazy = false;
+  try { sessionStorage.setItem('plain', 1); } catch { window.name = 'plain'; }
+  const again = marked();
+  if (again) location.reload();
+  return again;
+};
+addEventListener('error', e => { if (lazy && !opened && e.message) retreat(e.message); });
+const wrap = (name, now) => { old[name] = GL[name]; GL[name] = now; };
+wrap('shaderSource', function (shader, code) {
+  if (!full && code.includes('#define BASE_PASS\n') && !code.includes('#define DISABLE_LIGHTMAP\n')) {
+    code = old.getShaderParameter.call(this, shader, this.SHADER_TYPE) === this.VERTEX_SHADER
+      ? '#version 300 es\nvoid main() { gl_Position = vec4(0.0); }'
+      : '#version 300 es\nprecision mediump float;\nout vec4 color;\nvoid main() { color = vec4(0.0); }';
+    if (lazy && shader) shader.late = [];
+  } else if (code.includes('#define BASE_PASS')) {
+    const off = ['LIGHTMAP', 'LIGHT_OMNI', 'LIGHT_SPOT', 'LIGHT_AREA'].map(n => `#define DISABLE_${n}`).filter(d => !code.includes(d + '\n'));
+    code = code.replace('#define BASE_PASS', [...off, '#define BASE_PASS'].join('\n'));
+  }
+  if (lazy && shader && !shader.late && code.startsWith('#version 300 es')) {
+    shader.late = [...code.matchAll(/\nuniform (?:(?:high|medium|low)p )?\w+(?:\[\w+\])? (\w+)/g)].map(m => m[1]);
+  }
+  if (shader?.late) shader.text = code;
+  else old.shaderSource.call(this, shader, code);
+});
+let using = null, gathering = false;
+wrap('compileShader', function (shader) { if (!shader?.late) old.compileShader.call(this, shader); });
+wrap('getShaderParameter', function (shader, what) { return shader?.late ? true : old.getShaderParameter.call(this, shader, what); });
+wrap('attachShader', function (program, shader) {
+  if (shader?.late) (program.late ??= { parts: [], units: [], blocks: [] }).parts.push(shader);
+  old.attachShader.call(this, program, shader);
+});
+wrap('transformFeedbackVaryings', function (program, ...all) {
+  if (program?.late) {
+    for (const part of program.late.parts) { old.shaderSource.call(this, part, part.text); old.compileShader.call(this, part); }
+    program.late = null;
+  }
+  old.transformFeedbackVaryings.call(this, program, ...all);
+});
+wrap('linkProgram', function (program) {
+  if (program?.late) program.late.names = [...new Set(program.late.parts.flatMap(s => s.late))];
+  else old.linkProgram.call(this, program);
+});
+wrap('getProgramParameter', function (program, what) {
+  if (program?.late) return what === this.ACTIVE_UNIFORMS ? program.late.names.length : true;
+  return old.getProgramParameter.call(this, program, what);
+});
+wrap('getActiveUniform', function (program, i) {
+  return program?.late ? { name: program.late.names[i], size: 1 } : old.getActiveUniform.call(this, program, i);
+});
+wrap('getUniformLocation', function (program, name) {
+  if (!program?.late) return old.getUniformLocation.call(this, program, name);
+  program.late.asked = name;
+  return -1;
+});
+wrap('uniform1i', function (at, value) {
+  if (using?.late) using.late.units.push([using.late.asked, [value]]);
+  else old.uniform1i.call(this, at, value);
+});
+wrap('uniform1iv', function (at, data, from, count) {
+  if (using?.late) using.late.units.push([using.late.asked, data.slice(from, from + count)]);
+  else old.uniform1iv.call(this, at, data, from, count);
+});
+wrap('getUniformBlockIndex', function (program, name) {
+  return program?.late ? program.late.blocks.push([name]) - 1 : old.getUniformBlockIndex.call(this, program, name);
+});
+wrap('uniformBlockBinding', function (program, i, slot) {
+  if (program?.late) program.late.blocks[i][1] = slot;
+  else old.uniformBlockBinding.call(this, program, i, slot);
+});
+wrap('useProgram', function (program) {
+  using = program;
+  if (program?.late && !program.late.seen) { program.late.seen = true; return; }
+  if (program?.late && gathering) return start(this, program);
+  if (program?.late) make(this, program);
+  old.useProgram.call(this, program);
+});
+const paint = Object.getOwnPropertyNames(GL).filter(name => /^(draw(Arrays|Elements|Range)|uniform(\d|Matrix))/.test(name)), kept = {};
+window.gather = on => {
+  if (on === gathering || on && !lazy) return;
+  gathering = on;
+  for (const name of paint) {
+    if (on) { const real = kept[name] = GL[name]; GL[name] = function (...all) { if (!using?.late?.started) real.apply(this, all); }; }
+    else GL[name] = kept[name];
+  }
+};
+function start(gl, program) {
+  if (program.late.started) return;
+  program.late.started = true;
+  for (const part of program.late.parts) {
+    old.shaderSource.call(gl, part, part.text);
+    old.compileShader.call(gl, part);
+  }
+  old.linkProgram.call(gl, program);
+}
+function make(gl, program) {
+  start(gl, program);
+  const { parts, names, units, blocks } = program.late;
+  program.late = null;
+  if (gl.isContextLost()) return;
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return retreat(gl.getProgramInfoLog(program), ...parts.map(s => gl.getShaderInfoLog(s)));
+  old.useProgram.call(gl, program);
+  for (const [name, unit] of units) old.uniform1iv.call(gl, gl.getUniformLocation(program, name), unit);
+  for (const [name, slot] of blocks) {
+    const i = gl.getUniformBlockIndex(program, name);
+    if (i !== gl.INVALID_INDEX) gl.uniformBlockBinding(program, i, slot);
+  }
+  const all = [...Array(gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS)).keys()], inside = gl.getActiveUniforms(program, all, gl.UNIFORM_BLOCK_INDEX);
+  const seat = new Map(units), kinds = {}, samplers = [gl.SAMPLER_2D, gl.SAMPLER_CUBE, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_3D, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_CUBE_SHADOW];
+  for (const i of all.filter(i => inside[i] < 0)) {
+    const { name, type } = gl.getActiveUniform(program, i), plain = name.split('[')[0];
+    if (!names.includes(plain)) return retreat('이름 빠짐', plain);
+    if (!samplers.includes(type)) continue;
+    const at = seat.get(plain)?.[0] ?? 0;
+    if ((kinds[at] ??= type) !== type) return retreat('그림 자리 겹침', plain, at);
+  }
+}
+if (window.Touch) {
+  const real = Object.getOwnPropertyDescriptor(Touch.prototype, 'identifier').get, fingers = [];
+  addEventListener('touchstart', e => {
+    const live = [...e.touches].map(t => real.call(t));
+    fingers.forEach((id, i) => { if (!live.includes(id)) fingers[i] = null; });
+  }, true);
+  Object.defineProperty(Touch.prototype, 'identifier', { get() {
+    const id = real.call(this);
+    let i = fingers.indexOf(id);
+    if (i < 0) { i = fingers.indexOf(null); if (i < 0) i = fingers.length; fingers[i] = id; }
+    return i;
+  } });
+}
+addEventListener('pointermove', e => { if (e.pointerType === 'touch') e.stopPropagation(); }, true);
+const sheet = document.getElementById('name'), call = document.getElementById('call');
+window.askName = (heading, done) => {
+  document.getElementById('ask').textContent = heading;
+  call.value = '';
+  sheet.hidden = false;
+  call.focus();
+  const end = text => { sheet.hidden = true; document.getElementById('canvas').focus(); done(text); };
+  sheet.querySelector('form').onsubmit = e => { e.preventDefault(); end(call.value); };
+  document.getElementById('back').onclick = () => end('');
+};
+const wait = document.getElementById('wait'), bar = document.getElementById('bar'), busy = document.getElementById('busy'), say = document.getElementById('say'), again = document.getElementById('again');
+const stop = (error, words = '게임을 열지 못했습니다') => {
+  console.error(error);
+  bar.hidden = busy.hidden = true;
+  again.hidden = false;
+  say.textContent = words;
+  clearTimeout(gone);
+  wait.style.opacity = 1;
+  document.body.append(wait);
+};
+document.getElementById('canvas').addEventListener('webglcontextlost', e => {
+  e.stopImmediatePropagation();
+  if (lazy && !opened && retreat('그래픽 자리 잃음')) return;
+  let last = Date.now();
+  try { last = Number(sessionStorage.getItem('lost')); sessionStorage.setItem('lost', Date.now()); } catch {}
+  if (Date.now() - last > 60000) location.reload();
+  else stop('그래픽 자리 잃음', '화면이 꺼졌습니다');
+});
+let gone;
+window.cover = on => {
+  clearTimeout(gone);
+  opened ||= !on;
+  if (on) document.body.append(wait);
+  else gone = setTimeout(() => wait.remove(), 320);
+  wait.style.opacity = on ? 1 : 0;
+};
+const plain = window.fetch, sums = {"engine.pck": "824fd47a62", "index.pck": "99e6e150a5", "babel.pck": "81b19e5362", "dove.pck": "46d9dd13bf", "fall.pck": "96a2419a9e", "sea.pck": "8fc92488cc", "share_adam.pck": "bed0e5cae6", "share_ark.pck": "c128f05877", "share_bride.pck": "0a4ef9e0e6", "share_buck.pck": "d938a35989", "share_eden.pck": "e8fc5d9c4d", "share_eden_plants.pck": "601fc78eef", "share_eve.pck": "8f25d42762", "share_eve_skin.pck": "981c8e6086", "share_ewe.pck": "104ab4e912", "share_jeshua.pck": "9ab9181e47", "share_lion.pck": "004fddc215", "share_mason.pck": "a8560e97e7", "share_neighbor.pck": "3b1eb96642", "share_neighbor2.pck": "163b96e951", "share_plants.pck": "a835755283", "share_ram.pck": "1ba96bfa9d", "share_sea.pck": "435e4e4cb6", "share_sea_run.pck": "12b357eb35", "share_shem.pck": "75473e4b82", "share_voyage.pck": "57890ab345", "share_worker2.pck": "0d4a773084", "share_yard.pck": "8381f3780a"};
+const box = (async () => { try { return await caches.open('packs'); } catch {} })();
+const take = async (name, ask) => {
+  if (!sums[name]) return plain(name, ask);
+  const key = `/kept/${name}?${sums[name]}`, kept = await box, had = ask?.cache !== 'reload' && await kept?.match(key);
+  if (had) return had;
+  const answer = await plain(name, ask);
+  if (kept && answer.ok) kept.put(key, answer.clone()).then(() => kept.keys()).then(all => all.forEach(one => {
+    if (one.url.includes(`/kept/${name}?`) && !one.url.endsWith(key)) kept.delete(one);
+  })).catch(() => {});
+  return answer;
+};
+window.fetch = async (name, ask) => {
+  if (name !== 'index.wasm') return take(name, ask);
+  const answer = await take('engine.pck', ask);
+  return answer.ok ? new Response(answer.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } }) : answer;
+};
+let lost = false, woken = false, quiet;
+addEventListener('unhandledrejection', e => { if (!bar.hidden) { lost = true; clearTimeout(quiet); stop(e.reason); } });
+if (typeof Engine === 'undefined') { lazy = false; stop('index.js'); }
+const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4336664,"index.wasm":32012415},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4});
+const packs = {}, failed = {};
+window.pack = (name, size, ahead) => {
+  if (!sums[name]) {
+    if (!ahead) parent.back?.();
+    return 0;
+  }
+  const one = packs[name] ??= bring(name, size);
+  one.wanted ||= !ahead;
+  if (one.got < 0) { one.got = 0; stop(name, '이야기를 받지 못했습니다'); }
+  return one.got;
+};
+function bring(name, size) {
+  const one = { got: 0, wanted: false }, stop = new AbortController();
+  let still;
+  const alive = () => { clearTimeout(still); still = setTimeout(() => stop.abort(), 15000); };
+  (async () => {
+    alive();
+    const answer = await fetch(name, { signal: stop.signal, cache: failed[name] ? 'reload' : 'default' });
+    if (!answer.ok) throw new Error(answer.status);
+    const all = new Uint8Array(size), reader = answer.body.getReader();
+    let at = 0;
+    for (let part; !(part = await reader.read()).done; at += part.value.length) {
+      alive();
+      all.set(part.value, at);
+      one.got = Math.min(at / size, 0.99);
+    }
+    if (at !== size) throw new Error(`${at} / ${size}`);
+    engine.copyToFS(`/packs/${name}`, all.buffer);
+    one.got = 1;
+  })().catch(error => {
+    console.warn(name, error);
+    failed[name] = true;
+    if (one.wanted) one.got = -1; else delete packs[name];
+  }).finally(() => clearTimeout(still));
+  return one;
+}
+const missing = Engine.getMissingFeatures({ threads: false });
+if (missing.length) stop(missing.join(', '));
+else engine.startGame({
+  onProgress(now, all) {
+    if (!all || lost) return;
+    if (!woken && now > 5e5) { woken = true; try { new (window.AudioContext ?? window.webkitAudioContext)().close(); } catch {} }
+    clearTimeout(quiet);
+    if (now < all) quiet = setTimeout(() => stop('연결 멈춤', '연결이 멈췄습니다'), 20000);
+    again.hidden = true;
+    bar.value = now / all * 100;
+    bar.hidden = now === all;
+    busy.hidden = !bar.hidden;
+    say.textContent = now < all ? `여는 중 ${Math.floor(bar.value)}%` : '여는 중';
+  },
+}).catch(error => lazy && !busy.hidden ? retreat(error) : stop(error));
+</script>
+</body>
+</html>
+
