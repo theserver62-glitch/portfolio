@@ -7,7 +7,7 @@ const work = [
  ['live','라이브커머스','구성·연출','멜킨스포츠','Live commerce'],
  ['shopping','쇼핑 숏폼','기획·연출·AI 생성·편집',market,'Shopping shorts'],
  ['tiktok','글로벌 틱톡','촬영·편집','롯데홈쇼핑','Global TikTok'],
- ['promo','홍보영상','입찰 제안·구성','한국전력연구원','Brand film'],
+ ['promo','홍보영상','입찰 제안·구성·3D·편집','한국전력연구원 · 남재건설','Brand film'],
  ['education','금융·법률 교육영상','대본·현장 연출·편집','우리은행 × EBS · 법무부','Educational films'],
  ['series','교육 시리즈','멀티캠 촬영·편집','서울시교육청','Education series'],
  ['kids','어린이 영어 영상','촬영·편집·애니메이션','노부영','English for kids'],
@@ -83,7 +83,8 @@ function tiktok(i) {
 const play=(url,src,title)=>`<button class="poster" data-play="${url}" aria-label="${title} 재생">${img(src)}<span></span></button>`
 const filmData={
  promo:[
- ['한국전력연구원','사업 홍보영상','입찰 제안 기획·대본·영상 구성','에너지 기술을 설명하는 3D 모션 제작은 외주 업체와 협업.','나라장터 입찰 제안 선정으로 제작 수주','09',[3,1,2,4,5,6],[0]]],
+ ['한국전력연구원','사업 홍보영상','입찰 제안 기획·대본·영상 구성','에너지 기술을 설명하는 3D 모션 제작은 외주 업체와 협업.','나라장터 입찰 제안 선정으로 제작 수주','09',[3,1,2,4,5,6],[0]],
+ ['남재건설','시공법 설명영상','기획·3D·종합편집','목재로 짜던 천장과 문틀 보강을 철제 부품으로 바꾼 시공법 소개. 부품이 끼워지는 순서대로 3D 장면 구성.','㈜라이브나우 · 2026.12 · 3분 54초 · AI 도구 활용','17',[1,2,3,4,5,6],[11]]],
  education:[
  ['우리은행 × EBS','외국인 금융교육영상','이틀 촬영을 하루로 단축','공항과 학교 등 촬영지 동선을 미리 조정. 오전 7시 집결, 밤 10시 30분 촬영 종료. 배우 출연료 하루분 절감.','대본·로케이션 섭외·현장 연출, 필요시 카메라 담당. 클라이언트·카메라·배우와 현장 조율. 1·2편 가편집과 후반 편집.','10',[2,1,4,6,3,5],[1,2,3]],
  ['법무부','북한이탈주민 법률교육영상','법률 용어를 그림으로 설명','법무부 요청에 따른 도슨트 편집 구현. 레퍼런스 조사·대본·연출, 편집 분담.','내부 교육용 비공개 영상 · 요청 시 공유','11',[4,3,6],[]]],
@@ -96,8 +97,8 @@ const filmData={
 function films(key,i){
  const rows=filmData[key]
  const title=work.find(w=>w[0]===key)[1]
- return head(key,title,co[0]+' &nbsp;·&nbsp; 공공·교육 영상 제작 &nbsp;·&nbsp; 2023 – 2025')+
- (rows.length>1?tab(key==='kids'?['마더구스','드림알파벳·사이트워드']:['우리은행 × EBS','법무부'],i):'')+
+ return head(key,title,key==='promo'?co[0]+' · '+co[3]+' &nbsp;·&nbsp; 2023 – 2026':co[0]+' &nbsp;·&nbsp; 공공·교육 영상 제작 &nbsp;·&nbsp; 2023 – 2025')+
+ (rows.length>1?tab({promo:['한국전력연구원','남재건설'],kids:['마더구스','드림알파벳·사이트워드'],education:['우리은행 × EBS','법무부']}[key],i):'')+
  `<section id="panel">${filmPanel(rows[i])}</section>`
 }
 function filmPanel([client,title,role,body,more,num,scenes,video]){
@@ -152,7 +153,7 @@ function career(){
  ['2023.10 – 2025.07','제작팀 PD','공공기관·기업 홍보영상과 교육영상 제작<br>나라장터 입찰 제안 기획'],
  ['2026.03 – 2026.06','라이브 PD','멜킨스포츠 네이버 쇼핑 라이브 구성·대본·섭외·카메라·연출'],
  ['2026.06 – 2026.09','PD','롯데홈쇼핑 글로벌 틱톡 뷰티 숏폼·Drawing Seoul 촬영·편집'],
- ['2026.09 – 재직 중','AI 영상 PD',market+' 5편 기획·연출·AI 생성·편집<br>'+festival+' 달리기 행사 롱폼·숏폼 편집<br>제품 소개 영상 기획·3D·종합편집 (비공개)']]
+ ['2026.09 – 재직 중','AI 영상 PD',market+' 5편 기획·연출·AI 생성·편집<br>'+festival+' 달리기 행사 롱폼·숏폼 편집<br>제품 소개 영상 기획·3D·종합편집']]
  return `<section class="career">${rule('Experience & contact')}
  <div class="identity"><h1>${artist} <span>영상 PD</span></h1>${mail()}</div>
  ${jobs.map(([period,role,desc],i)=>`<div class="job"><time>${period}</time><strong>${co[i]}</strong><b>${role}</b><p>${desc}</p></div>`).join('')}
