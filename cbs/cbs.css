@@ -19,7 +19,7 @@ dt{color:var(--gray);white-space:nowrap}
 .eps .pill{padding:8px 14px;color:var(--text);border-color:var(--line);font-variant-numeric:tabular-nums}
 .eps .pill[aria-pressed=true]{color:var(--bg)}
 .aside{margin-top:40px;padding-top:20px;border-top:1px solid var(--line)}
-.films{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:32px}
+.films{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:32px}
 .films a{display:block}
 .films img{aspect-ratio:16/9;object-fit:cover}
 .note{margin-top:32px;max-width:820px}
